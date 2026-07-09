@@ -1,18 +1,18 @@
 # Research pipeline: retrieval → agent → grounding
 
-End-to-end flow for answering analyst questions from SEC filing chunks. Retrieval finds candidate passages; the PydanticAI agent reads them via tools and produces a structured answer; grounding validates that every citation is real before the response is shown or persisted.
+End-to-end flow for answering student/staff questions from university document chunks. Retrieval finds candidate passages; the PydanticAI agent reads them via tools and produces a structured answer; grounding validates that every citation is real before the response is shown or persisted.
 
 Retrieval-specific settings and SQL details live in [`../retrieval/README.md`](../retrieval/README.md).
 
 ## Full pipeline
 
-The turn starts in `agent.py`, where `run_document_agent` sends the analyst's question to the PydanticAI agent with the product contract from `instructions.md` and the four retrieval tools from `tools.py`. The instructions tell the model to call `search_filings` first; that tool delegates to `../retrieval/retriever.py`, which embeds the query, extracts full-text keywords, runs semantic and Postgres full-text search in parallel, fuses the rankings, hydrates the winning chunks, and includes nearby neighbor chunks by default. The agent then decides whether the returned excerpts are enough to answer: if they are, it can produce the final `GroundedAnswer`; if not, it can call `read_chunks`/`read_chunk` for full chunk text, or `read_surrounding_chunks` only when it needs more adjacent context than the search result neighbors already provided. Every tool response is registered in `TurnRegistry` from `deps.py`, so the final citations are limited to chunks actually retrieved during that turn. After the agent returns, `../grounding/validator.py` compares the structured answer against that registry: it checks the answer/citation contract, verifies every `[n]` marker has a matching citation, rejects chunk IDs that were never retrieved, and requires each excerpt to be copied verbatim from the registered chunk text before the chat layer is allowed to stream or persist the answer.
+The turn starts in `agent.py`, where `run_document_agent` sends the user's question to the PydanticAI agent with the product contract from `instructions.md` and the four retrieval tools from `tools.py`. The instructions tell the model to call `search_documents` first; that tool delegates to `../retrieval/retriever.py`, which embeds the query, extracts full-text keywords, runs semantic and Postgres full-text search in parallel, fuses the rankings, hydrates the winning chunks, and includes nearby neighbor chunks by default. The agent then decides whether the returned excerpts are enough to answer: if they are, it can produce the final `GroundedAnswer`; if not, it can call `read_chunks`/`read_chunk` for full chunk text, or `read_surrounding_chunks` only when it needs more adjacent context than the search result neighbors already provided. Every tool response is registered in `TurnRegistry` from `deps.py`, so the final citations are limited to chunks actually retrieved during that turn. After the agent returns, `../grounding/validator.py` compares the structured answer against that registry: it checks the answer/citation contract, verifies every `[n]` marker has a matching citation, rejects chunk IDs that were never retrieved, and requires each excerpt to be copied verbatim from the registered chunk text before the chat layer is allowed to stream or persist the answer.
 
 ```mermaid
 flowchart TD
-    Q[Analyst question] --> AGENT[PydanticAI document agent]
+    Q[User question] --> AGENT[PydanticAI document agent]
 
-    AGENT -->|tool: search_filings| RET[DocumentRetriever]
+    AGENT -->|tool: search_documents| RET[DocumentRetriever]
     RET --> EMB[embed_query]
     EMB --> DUAL[semantic_search + full_text_search in parallel]
     DUAL --> RRF[reciprocal_rank_fusion]
@@ -36,10 +36,10 @@ flowchart TD
 
 | Tool | Purpose |
 | --- | --- |
-| `search_filings` | Hybrid retrieval with optional `ticker`, `form`, `fiscal_years` filters |
+| `search_documents` | Hybrid retrieval with optional `category` filter |
 | `read_chunks` | Batch-fetch full text for multiple chunk UUIDs in one DB round-trip |
 | `read_chunk` | Fetch a single chunk by UUID |
-| `read_surrounding_chunks` | Fetch adjacent chunks within the same filing |
+| `read_surrounding_chunks` | Fetch adjacent chunks within the same document |
 
 Every tool registers returned passages in `TurnRegistry` (`deps.py`). That registry is the **citation allowlist** for the turn — only chunk IDs registered here may appear in the final answer.
 
@@ -51,7 +51,7 @@ Every tool registers returned passages in `TurnRegistry` (`deps.py`). That regis
 | Agent tools | PydanticAI executes all tool calls from a single model response concurrently (`asyncio.to_thread`) |
 | LLM rounds | Still sequential — each model response waits for tool results before the next request |
 
-Most wall time is LLM latency (especially the final structured `GroundedAnswer`), not retrieval or DB I/O. Instructions steer the agent to answer from `search_filings` excerpts when possible, batch reads via `read_chunks`, and avoid redundant follow-up tool rounds.
+Most wall time is LLM latency (especially the final structured `GroundedAnswer`), not retrieval or DB I/O. Instructions steer the agent to answer from `search_documents` excerpts when possible, batch reads via `read_chunks`, and avoid redundant follow-up tool rounds.
 
 ### Structured output
 

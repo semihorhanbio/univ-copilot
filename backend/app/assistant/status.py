@@ -36,9 +36,9 @@ def emit_agent_done(
 
 
 def _tool_start_status(name: str, detail: str) -> tuple[str, str]:
-    if name == "search_filings":
+    if name == "search_documents":
         suffix = f" ({detail})" if detail != "no filters" else ""
-        return "searching", f"Searching SEC filings…{suffix}"
+        return "searching", f"Searching university documents…{suffix}"
     if name == "read_surrounding_chunks":
         return "reading", "Reading surrounding context…"
     if name in {"read_chunk", "read_chunks"}:

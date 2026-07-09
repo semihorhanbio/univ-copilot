@@ -1,4 +1,4 @@
-"""Pydantic models shared by retrieval and future agent tools."""
+"""Pydantic models shared by retrieval and agent tools."""
 
 from __future__ import annotations
 
@@ -12,9 +12,7 @@ MAX_AGENT_OUTPUT_CHARS = 12_000
 
 
 class SearchFilters(BaseModel):
-    ticker: str | None = None
-    fiscal_years: list[int] | None = None
-    form: str | None = None
+    category: str | None = None
 
 
 class RankedChunkHit(BaseModel):
@@ -28,27 +26,26 @@ class RetrievedPassage(BaseModel):
     document_id: UUID
     chunk_index: int
     text: str
-    page: str | None
     section: str | None
     fusion_score: float
-    ticker: str
-    company_name: str | None
-    form: str
-    filing_date: date
-    fiscal_year: int | None
-    accession_number: str
+    title: str
+    slug: str
+    category: str
+    institution: str
+    published_at: date | None
     neighbors: list[RetrievedPassage] = Field(default_factory=list)
 
 
 def _format_one_passage(passage: RetrievedPassage, *, include_neighbors: bool) -> str:
-    year = passage.fiscal_year or passage.filing_date.year
-    page = f" p.{passage.page}" if passage.page else ""
+    date_part = (
+        f" {passage.published_at.isoformat()}" if passage.published_at else ""
+    )
     section = f" ({passage.section})" if passage.section else ""
     excerpt = passage.text.strip()
     if len(excerpt) > MAX_PASSAGE_EXCERPT_CHARS:
         excerpt = excerpt[:MAX_PASSAGE_EXCERPT_CHARS] + "..."
     header = (
-        f"{passage.ticker} {passage.form} FY{year}{page}{section} "
+        f"{passage.title} [{passage.category}]{date_part}{section} "
         f"[{passage.chunk_id}]: {excerpt}"
     )
     lines = [header]
@@ -66,7 +63,7 @@ def _format_one_passage(passage: RetrievedPassage, *, include_neighbors: bool) -
 def format_passages_for_agent(passages: list[RetrievedPassage]) -> str:
     """Bounded, grep-style text for PydanticAI tool responses."""
     if not passages:
-        return "No matching passages found in the filing corpus."
+        return "No matching passages found in the university document corpus."
 
     blocks = [_format_one_passage(p, include_neighbors=True) for p in passages]
     output = "\n\n".join(blocks)

@@ -180,7 +180,7 @@ Document ingestion is a manual backend job against Supabase. From your local mac
 
 ```bash
 cd backend
-uv sync --extra ingest
+uv sync
 uv run python -m ingest.load_source_documents
 uv run python -m ingest.chunk_and_embed --all
 ```
@@ -190,7 +190,7 @@ Skip this if production Supabase already has source documents and chunks.
 ## Lessons from the first deploy
 
 - Do not set `PORT` yourself. Railway provides it automatically, and both containers bind to that value.
-- Keep ingestion-only dependencies out of the API image. `docling` lives behind `uv sync --extra ingest` because it pulls large ML/CUDA dependencies that can make image publishing slow or fail.
+- Keep the API image lean. Ingestion uses the same backend deps (no Docling/extra ML stack).
 - Set frontend `VITE_*` variables before `railway up` or before a UI deploy. Redeploy the frontend after changing them.
 - Keep the frontend `/health` route ahead of the SPA fallback in `frontend/Caddyfile`; otherwise Railway may receive `index.html` instead of a simple health response.
 - If a Docker build succeeds but Railway fails while publishing the image, check image size and dependency bloat before retrying repeatedly.

@@ -1,6 +1,6 @@
 # Retrieval
 
-Hybrid search over SEC filing chunks stored in Supabase Postgres. For the full path from analyst question through agent tools to grounding validation, see [`../assistant/README.md`](../assistant/README.md). Each query runs **semantic** (pgvector) and **keyword** (full-text) searches in parallel, fuses the ranked lists with **Reciprocal Rank Fusion (RRF)**, then hydrates the top hits with document metadata and optional neighboring chunks for context.
+Hybrid search over university document chunks stored in Supabase Postgres. For the full path from user question through agent tools to grounding validation, see [`../assistant/README.md`](../assistant/README.md). Each query runs **semantic** (pgvector) and **keyword** (full-text) searches in parallel, fuses the ranked lists with **Reciprocal Rank Fusion (RRF)**, then hydrates the top hits with document metadata and optional neighboring chunks for context.
 
 ## Pipeline
 
@@ -32,7 +32,7 @@ flowchart TD
 
 ### Step-by-step
 
-1. **Parallel prep** — `embed_query` embeds the **full** user query for semantic search. In parallel, `keywords.extract_fts_keywords` uses a small OpenAI model to distill 3–5 domain terms for full-text search (skipped for short, keyword-like queries). Search filters (e.g. ticker) are passed into extraction so redundant company names can be omitted.
+1. **Parallel prep** — `embed_query` embeds the **full** user query for semantic search. In parallel, `keywords.extract_fts_keywords` uses a small OpenAI model to distill 3–5 domain terms for full-text search (skipped for short, keyword-like queries). An optional `category` filter is passed into extraction so redundant category labels can be omitted.
 
 2. **Dual search (parallel)** — `retriever._dual_search` runs semantic and full-text queries concurrently, each on its own DB session. Semantic search orders by pgvector cosine distance (`<=>`); score is `1 - distance`. Full-text search runs `plainto_tsquery` on the extracted keyword string against the ingest-generated `search_vector` column and ranks with `ts_rank_cd`. Both return up to `candidate_k` hits.
 
@@ -85,11 +85,9 @@ All retrieval tuning lives in `app/config.py` and can be overridden via environm
 
 | Field | Type | SQL effect |
 | --- | --- | --- |
-| `ticker` | `str \| None` | `sd.ticker = :ticker` |
-| `fiscal_years` | `list[int] \| None` | `sd.fiscal_year = ANY(:fiscal_years)` |
-| `form` | `str \| None` | `sd.form = :form` |
+| `category` | `str \| None` | `sd.category = :category` |
 
-Unset fields apply no filter. Filters are ANDed together.
+Unset fields apply no filter.
 
 ## Module map
 
@@ -110,7 +108,7 @@ From `backend/`:
 uv run python -m scripts.smoke_retrieval
 ```
 
-The script runs three ticker-scoped 10-K questions through `DocumentRetriever` and prints `format_passages_for_agent` output.
+The script runs sample university questions through `DocumentRetriever` and prints `format_passages_for_agent` output.
 
 ## RRF in brief
 

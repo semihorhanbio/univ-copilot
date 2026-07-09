@@ -23,11 +23,6 @@ dependencies = [
     "uvicorn==0.48.0",
 ]
 
-[project.optional-dependencies]
-ingest = [
-    "docling==2.96.0",
-]
-
 [tool.hatch.build.targets.wheel]
 packages = ["app"]
 

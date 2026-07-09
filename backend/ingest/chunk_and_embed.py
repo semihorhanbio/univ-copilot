@@ -1,4 +1,4 @@
-"""Chunk SEC HTML filings, embed chunks, and store them in document_chunks."""
+"""Chunk university Markdown documents, embed chunks, and store them."""
 
 from __future__ import annotations
 
@@ -9,14 +9,8 @@ from sqlalchemy import create_engine, delete, func, select
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.database.models import DocumentChunk, DocumentTable, MessageCitation, SourceDocument
-from ingest.chunking import (
-    CHUNK_MAX_TOKENS,
-    ChunkRecord,
-    chunk_document,
-    html_path_for_accession,
-    iter_all_html_paths,
-)
+from app.database.models import DocumentChunk, MessageCitation, SourceDocument
+from ingest.chunking import CHUNK_MAX_TOKENS, chunk_markdown
 from ingest.embeddings import EMBED_BATCH_SIZE, embed_texts
 
 
@@ -27,18 +21,17 @@ class IngestCounts:
     chunks_written: int = 0
 
 
-def _filing_metadata(document: SourceDocument) -> dict:
+def _document_metadata(document: SourceDocument) -> dict:
     return {
-        "ticker": document.ticker,
-        "cik": document.cik,
-        "company_name": document.company_name,
-        "form": document.form,
-        "filing_date": document.filing_date.isoformat(),
-        "report_date": document.report_date.isoformat() if document.report_date else None,
-        "fiscal_year": document.fiscal_year,
-        "accession_number": document.accession_number,
-        "primary_document": document.primary_document,
-        "source_url": document.source_url,
+        "title": document.title,
+        "slug": document.slug,
+        "category": document.category,
+        "institution": document.institution,
+        "document_number": document.document_number,
+        "published_at": (
+            document.published_at.isoformat() if document.published_at else None
+        ),
+        "source_path": document.source_path,
     }
 
 
@@ -59,36 +52,6 @@ def _delete_chunks(session: Session, document_id) -> None:
     session.execute(
         delete(DocumentChunk).where(DocumentChunk.document_id == document_id)
     )
-    session.execute(
-        delete(DocumentTable).where(DocumentTable.document_id == document_id)
-    )
-
-
-def _document_tables_from_records(
-    document_id,
-    records: list[ChunkRecord],
-) -> list[DocumentTable]:
-    tables_by_index: dict[int, DocumentTable] = {}
-    for record in records:
-        metadata = record.chunk_metadata
-        if metadata.get("chunk_kind") != "table_row":
-            continue
-        table_data = metadata.get("table")
-        table_index = metadata.get("table_index")
-        if not isinstance(table_data, dict) or not isinstance(table_index, int):
-            continue
-        if table_index in tables_by_index:
-            continue
-        tables_by_index[table_index] = DocumentTable(
-            document_id=document_id,
-            table_index=table_index,
-            title=table_data.get("title"),
-            units=table_data.get("units"),
-            markdown=table_data["markdown"],
-            table_data=table_data,
-            source_html_hash=table_data["source_html_hash"],
-        )
-    return list(tables_by_index.values())
 
 
 def ingest_document(
@@ -103,19 +66,22 @@ def ingest_document(
     if force and not dry_run:
         _delete_chunks(session, document.id)
     elif skip_existing and _document_has_chunks(session, document.id):
-        print(f"Skipping existing chunks for {document.accession_number}")
+        print(f"Skipping existing chunks for {document.slug}")
         return 0
 
-    html_path = html_path_for_accession(document.accession_number)
-    print(f"Chunking {document.accession_number} from {html_path.name}...")
-    records = chunk_document(
-        html_path,
-        _filing_metadata(document),
+    if not document.markdown_content:
+        print(f"No markdown content for {document.slug}")
+        return 0
+
+    print(f"Chunking {document.slug}...")
+    records = chunk_markdown(
+        document.markdown_content,
+        _document_metadata(document),
         max_chunks=max_chunks,
     )
 
     if not records:
-        print(f"No chunks produced for {document.accession_number}")
+        print(f"No chunks produced for {document.slug}")
         return 0
 
     max_tokens = max(record.token_count for record in records)
@@ -126,45 +92,35 @@ def ingest_document(
 
     if dry_run:
         sample = records[0]
-        print(f"  sample section={sample.section!r} page={sample.page!r}")
+        print(f"  sample section={sample.section!r}")
         print(f"  sample preview={sample.text[:120]!r}")
         return len(records)
 
     texts = [record.text for record in records]
     print(f"  Embedding {len(texts)} chunk(s) (batch_size={EMBED_BATCH_SIZE})...")
     vectors = embed_texts(texts)
-    document_tables = _document_tables_from_records(document.id, records)
-    for table in document_tables:
-        session.add(table)
-    if document_tables:
-        session.flush()
-    table_ids_by_index = {table.table_index: str(table.id) for table in document_tables}
 
     for record, embedding in zip(records, vectors, strict=True):
-        metadata = dict(record.chunk_metadata)
-        table_index = metadata.get("table_index")
-        if isinstance(table_index, int) and table_index in table_ids_by_index:
-            metadata["table_id"] = table_ids_by_index[table_index]
         session.add(
             DocumentChunk(
                 document_id=document.id,
                 chunk_index=record.chunk_index,
-                page=record.page,
+                page=None,
                 section=record.section,
                 text=record.text,
                 embedding=embedding,
                 token_count=record.token_count,
-                chunk_metadata=metadata,
+                chunk_metadata=record.chunk_metadata,
             )
         )
 
     session.commit()
-    print(f"  Wrote {len(records)} chunk(s) for {document.accession_number}")
+    print(f"  Wrote {len(records)} chunk(s) for {document.slug}")
     return len(records)
 
 
-def ingest_accessions(
-    accessions: list[str],
+def ingest_slugs(
+    slugs: list[str],
     *,
     max_chunks: int | None = None,
     dry_run: bool = False,
@@ -175,15 +131,13 @@ def ingest_accessions(
     counts = IngestCounts()
 
     with Session(engine) as session:
-        for accession in accessions:
+        for slug in slugs:
             document = session.scalar(
-                select(SourceDocument).where(
-                    SourceDocument.accession_number == accession
-                )
+                select(SourceDocument).where(SourceDocument.slug == slug)
             )
             if document is None:
                 raise ValueError(
-                    f"No source_document for accession {accession}. "
+                    f"No source_document for slug {slug}. "
                     "Run `uv run python -m ingest.load_source_documents` first."
                 )
 
@@ -193,7 +147,7 @@ def ingest_accessions(
                 and skip_existing
                 and _document_has_chunks(session, document.id)
             ):
-                print(f"Skipping existing chunks for {accession}")
+                print(f"Skipping existing chunks for {slug}")
                 counts = IngestCounts(
                     processed=counts.processed,
                     skipped=counts.skipped + 1,
@@ -225,9 +179,18 @@ def ingest_all(
     skip_existing: bool = True,
     force: bool = False,
 ) -> IngestCounts:
-    accessions = [accession for accession, _ in iter_all_html_paths()]
-    return ingest_accessions(
-        accessions,
+    engine = create_engine(settings.sqlalchemy_database_url)
+    with Session(engine) as session:
+        slugs = list(
+            session.scalars(select(SourceDocument.slug).order_by(SourceDocument.slug))
+        )
+    if not slugs:
+        raise ValueError(
+            "No source documents found. "
+            "Run `uv run python -m ingest.load_source_documents` first."
+        )
+    return ingest_slugs(
+        slugs,
         max_chunks=max_chunks,
         dry_run=dry_run,
         skip_existing=skip_existing,
@@ -238,8 +201,8 @@ def ingest_all(
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     target = parser.add_mutually_exclusive_group(required=True)
-    target.add_argument("--accession", help="Process one filing by accession number")
-    target.add_argument("--all", action="store_true", help="Process all manifest filings")
+    target.add_argument("--slug", help="Process one document by slug")
+    target.add_argument("--all", action="store_true", help="Process all source documents")
     parser.add_argument(
         "--max-chunks",
         type=int,
@@ -277,8 +240,8 @@ def main() -> None:
             force=args.force,
         )
     else:
-        result = ingest_accessions(
-            [args.accession],
+        result = ingest_slugs(
+            [args.slug],
             max_chunks=args.max_chunks,
             dry_run=args.dry_run,
             skip_existing=args.skip_existing,

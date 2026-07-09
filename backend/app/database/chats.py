@@ -115,11 +115,11 @@ def _citation_rows_from_message(
                 "chunk_id": str(data.chunk_id),
                 "citation_index": data.citation_index,
                 "excerpt": data.excerpt,
-                "ticker": data.ticker,
-                "company_name": data.company_name,
-                "form": data.form,
-                "filing_date": data.filing_date.isoformat(),
-                "page": data.page,
+                "document_title": data.document_title,
+                "category": data.category,
+                "published_at": (
+                    data.published_at.isoformat() if data.published_at else None
+                ),
                 "section": data.section,
             }
         )
@@ -142,7 +142,7 @@ async def load_messages(client: AsyncClient, thread_id: uuid.UUID) -> list[UIMes
     citations_response = await (
         client.table("message_citations")
         .select(
-            "message_id,citation_index,excerpt,chunk_id,ticker,company_name,form,filing_date,page,section"
+            "message_id,citation_index,excerpt,chunk_id,document_title,category,published_at,section"
         )
         .in_("message_id", assistant_ids)
         .order("citation_index")
@@ -181,11 +181,9 @@ async def load_messages(client: AsyncClient, thread_id: uuid.UUID) -> list[UIMes
                         citation_index=int(row["citation_index"]),
                         chunk_id=chunk_id,
                         excerpt=row["excerpt"],
-                        ticker=row["ticker"],
-                        company_name=row.get("company_name"),
-                        form=row["form"],
-                        filing_date=row["filing_date"],
-                        page=row.get("page"),
+                        document_title=row["document_title"],
+                        category=row["category"],
+                        published_at=row.get("published_at"),
                         section=row.get("section"),
                     ),
                 )

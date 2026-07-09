@@ -14,7 +14,6 @@ import {
   getCitationContext,
   type CitationContext,
   type CitationContextChunk,
-  type CitationContextTable,
 } from '@/lib/chat'
 import { type CitationPayload } from '@/lib/citations'
 import { cn } from '@/lib/utils'
@@ -93,18 +92,17 @@ function fallbackContext(citation: CitationPayload): CitationContext {
   return {
     anchorChunkId: citation.chunkId,
     documentId: '',
-    ticker: citation.ticker,
-    companyName: citation.companyName,
-    form: citation.form,
-    filingDate: citation.filingDate,
-    sourceUrl: '',
+    title: citation.documentTitle,
+    category: citation.category,
+    institution: 'Anadolu Teknik Üniversitesi',
+    publishedAt: citation.publishedAt,
+    sourcePath: '',
     chunks: [
       {
         chunkId: citation.chunkId,
         chunkIndex: 0,
         role: 'anchor',
         text: citation.excerpt,
-        page: citation.page,
         section: citation.section,
       },
     ],
@@ -132,28 +130,7 @@ function SourceChunkCard({ chunk }: { chunk: CitationContextChunk }) {
           {CHUNK_LABELS[chunk.role]}
         </span>
         <Badge variant="outline">Chunk {chunk.chunkIndex}</Badge>
-        {chunk.page ? <Badge variant="outline">Page {chunk.page}</Badge> : null}
         {chunk.section ? <Badge variant="outline">{chunk.section}</Badge> : null}
-      </div>
-      <div className="overflow-x-auto">
-        <Markdown className={SOURCE_MARKDOWN_CLASSES}>{markdown}</Markdown>
-      </div>
-    </section>
-  )
-}
-
-function SourceTableCard({ table }: { table: CitationContextTable }) {
-  const markdown = useMemo(() => normalizeMarkdownTables(table.markdown), [table.markdown])
-
-  return (
-    <section className="rounded-xl border border-primary/40 bg-primary/5 p-3 shadow-xs">
-      <div className="mb-2 flex flex-wrap items-center gap-1.5">
-        <span className="rounded-md bg-primary px-2 py-1 text-[0.65rem] font-semibold tracking-wide text-primary-foreground uppercase">
-          Normalized table
-        </span>
-        <Badge variant="outline">Table {table.tableIndex}</Badge>
-        {table.title ? <Badge variant="outline">{table.title}</Badge> : null}
-        {table.units ? <Badge variant="outline">{table.units}</Badge> : null}
       </div>
       <div className="overflow-x-auto">
         <Markdown className={SOURCE_MARKDOWN_CLASSES}>{markdown}</Markdown>
@@ -224,18 +201,16 @@ export function SourcePassageSheet({ citation, onOpenChange }: SourcePassageShee
                 <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-foreground text-xs font-semibold text-background tabular-nums">
                   {citation.citationIndex}
                 </span>
-                <SheetTitle className="text-base">
-                  {citation.companyName ?? citation.ticker}
-                </SheetTitle>
+                <SheetTitle className="text-base">{citation.documentTitle}</SheetTitle>
               </div>
               <SheetDescription className="sr-only">
                 Source passage for citation {citation.citationIndex}
               </SheetDescription>
               <div className="flex flex-wrap gap-1.5 pt-1">
-                <Badge variant="secondary">{citation.ticker}</Badge>
-                <Badge variant="outline">{citation.form}</Badge>
-                <Badge variant="outline">Filed {citation.filingDate}</Badge>
-                {citation.page ? <Badge variant="outline">Page {citation.page}</Badge> : null}
+                <Badge variant="secondary">{citation.category}</Badge>
+                {citation.publishedAt ? (
+                  <Badge variant="outline">{citation.publishedAt}</Badge>
+                ) : null}
                 {citation.section ? (
                   <Badge variant="outline">{citation.section}</Badge>
                 ) : null}
@@ -265,10 +240,6 @@ export function SourcePassageSheet({ citation, onOpenChange }: SourcePassageShee
                 >
                   {activeError}
                 </p>
-              ) : null}
-
-              {!loading && resolvedContext?.table ? (
-                <SourceTableCard table={resolvedContext.table} />
               ) : null}
 
               {!loading &&

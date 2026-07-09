@@ -25,7 +25,7 @@ An internal AI chatbot that lets users query a corpus of documents in plain Turk
 document-copilot/
 ├── AGENTS.md           # agent instructions (read first)
 ├── README.md           # this file
-├── data/               # local corpus + download script (payloads gitignored)
+├── data/               # Turkish university markdown corpus for PoC
 ├── docs/
 ├── backend/            # FastAPI service
 └── frontend/           # React SPA (Vite)
@@ -38,7 +38,7 @@ Install these before setting up `backend/` or `frontend/`:
 | Tool                                                          | Version   | Used for                          | Install                                                      |
 | ------------------------------------------------------------- | --------- | --------------------------------- | ------------------------------------------------------------ | --- |
 | [Python](https://www.python.org/downloads/)                   | 3.11+     | Backend runtime                   | OS package manager or python.org                             |
-| [uv](https://docs.astral.sh/uv/getting-started/installation/) | latest    | Backend deps + `data/download.py` | `curl -LsSf https://astral.sh/uv/install.sh                  | sh` |
+| [uv](https://docs.astral.sh/uv/getting-started/installation/) | latest    | Backend deps                      | `curl -LsSf https://astral.sh/uv/install.sh                  | sh` |
 | [Node.js](https://nodejs.org/)                                | 20+ (LTS) | Frontend toolchain                | nodejs.org or `nvm install --lts`                            |
 | [pnpm](https://pnpm.io/installation)                          | latest    | Frontend package manager          | `corepack enable && corepack prepare pnpm@latest --activate` |
 
@@ -117,35 +117,17 @@ pnpm lint
 pnpm build
 ```
 
-## Sample SEC data
+## Sample university documents
 
-Use the standalone downloader to fetch a small local 10-K sample from SEC EDGAR. Edit the params at the top of `data/download.py`, especially `USER_AGENT`, then run:
+The PoC corpus lives in `data/` as Turkish university markdown files (academic calendar, tuition, curriculum, scholarships, housing, exams, Erasmus, graduation, library, clubs).
 
-```bash
-uv run data/download.py
-```
-
-By default this downloads the latest 5 10-K filings for AAPL, MSFT, NVDA, AMZN, and GOOGL into year folders under `data/downloads/` and writes a `manifest.json`.
-Downloaded files are gitignored; the `data/` folder itself stays in git for the script and notes.
-
-Convert downloaded HTML filings to Markdown:
-
-```bash
-uv run data/convert_to_markdown.py
-```
-
-Load filing metadata into Supabase:
+Load documents into Supabase, then chunk and embed:
 
 ```bash
 cd backend
-uv sync --extra ingest
+uv sync
+uv run alembic upgrade head
 uv run python -m ingest.load_source_documents
-```
-
-Chunk and embed the full sample corpus:
-
-```bash
-cd backend
 uv run python -m ingest.chunk_and_embed --all
 ```
 
@@ -156,13 +138,13 @@ Update an existing corpus:
 cd backend
 uv run python -m ingest.load_source_documents
 
-# Ingest only new filings; existing chunks are skipped by default.
+# Ingest only new documents; existing chunks are skipped by default.
 uv run python -m ingest.chunk_and_embed --all
 ```
 
-Force-refresh chunks for one filing after changing chunking logic:
+Force-refresh chunks for one document after changing chunking logic:
 
 ```bash
 cd backend
-uv run python -m ingest.chunk_and_embed --accession 0000000000-00-000000 --force
+uv run python -m ingest.chunk_and_embed --slug 01-akademik-takvim-2025-2026 --force
 ```

@@ -24,28 +24,18 @@ export type CitationContextChunk = {
   chunkIndex: number
   role: 'previous' | 'anchor' | 'next'
   text: string
-  page?: string
   section?: string
-}
-
-export type CitationContextTable = {
-  tableIndex: number
-  title?: string
-  units?: string
-  markdown: string
-  tableData: Record<string, unknown>
 }
 
 export type CitationContext = {
   anchorChunkId: string
   documentId: string
-  ticker: string
-  companyName?: string
-  form: string
-  filingDate: string
-  sourceUrl: string
+  title: string
+  category: string
+  institution: string
+  publishedAt?: string | null
+  sourcePath: string
   chunks: CitationContextChunk[]
-  table?: CitationContextTable
 }
 
 export async function listThreads(): Promise<ThreadSummary[]> {

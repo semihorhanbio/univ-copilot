@@ -18,7 +18,7 @@ from app.config import settings
 _CITATION_MARKER_RE = re.compile(r"\[(\d+)\]")
 
 _GROUNDING_JUDGE_SYSTEM_PROMPT = """\
-You are a strict grounding validator for SEC filing answers.
+You are a strict grounding validator for university document answers.
 
 Your task is to decide whether each answer claim identified by a citation marker
 is supported by the retrieved source chunk for that citation.

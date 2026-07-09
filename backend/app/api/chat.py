@@ -28,7 +28,6 @@ from app.retrieval.retriever import DocumentRetriever
 from app.schemas.chat import (
     CitationContextChunk,
     CitationContextResponse,
-    CitationContextTable,
     CreateThreadRequest,
     MessageHistoryResponse,
     StreamRequest,
@@ -60,39 +59,21 @@ def citation_context_response(
     return CitationContextResponse(
         anchor_chunk_id=anchor.id,
         document_id=anchor.document_id,
-        ticker=document.ticker,
-        company_name=document.company_name,
-        form=document.form,
-        filing_date=document.filing_date,
-        source_url=document.source_url,
-        table=_table_context_from_chunk(anchor),
+        title=document.title,
+        category=document.category,
+        institution=document.institution,
+        published_at=document.published_at,
+        source_path=document.source_path,
         chunks=[
             CitationContextChunk(
                 chunk_id=chunk.id,
                 chunk_index=chunk.chunk_index,
                 role=_chunk_role(chunk, anchor),
                 text=chunk.text,
-                page=chunk.page,
                 section=chunk.section,
             )
             for chunk in chunks
         ],
-    )
-
-
-def _table_context_from_chunk(chunk: DocumentChunk) -> CitationContextTable | None:
-    metadata = chunk.chunk_metadata or {}
-    if metadata.get("chunk_kind") != "table_row":
-        return None
-    table_data = metadata.get("table")
-    if not isinstance(table_data, dict):
-        return None
-    return CitationContextTable(
-        table_index=table_data["table_index"],
-        title=table_data.get("title"),
-        units=table_data.get("units"),
-        markdown=table_data["markdown"],
-        table_data=table_data,
     )
 
 

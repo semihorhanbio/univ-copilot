@@ -23,26 +23,13 @@ def _vector_literal(values: list[float]) -> str:
 
 
 def _build_filters(filters: SearchFilters | None) -> _FilterClause:
-    if filters is None:
+    if filters is None or filters.category is None:
         return _FilterClause("", {})
 
-    clauses: list[str] = []
-    params: dict[str, object] = {}
-
-    if filters.ticker is not None:
-        clauses.append("sd.ticker = :ticker")
-        params["ticker"] = filters.ticker
-    if filters.fiscal_years:
-        clauses.append("sd.fiscal_year = ANY(:fiscal_years)")
-        params["fiscal_years"] = filters.fiscal_years
-    if filters.form is not None:
-        clauses.append("sd.form = :form")
-        params["form"] = filters.form
-
-    if not clauses:
-        return _FilterClause("", {})
-
-    return _FilterClause(" AND " + " AND ".join(clauses), params)
+    return _FilterClause(
+        " AND sd.category = :category",
+        {"category": filters.category},
+    )
 
 
 def _rows_to_hits(rows: list) -> list[RankedChunkHit]:

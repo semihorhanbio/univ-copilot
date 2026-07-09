@@ -27,7 +27,8 @@ Alternative: `uv run python app/main.py`
 | Task | Command |
 | --- | --- |
 | Install / update deps | `uv sync` |
-| Install ingestion deps | `uv sync --extra ingest` |
+| Load university docs | `uv run python -m ingest.load_source_documents` |
+| Chunk + embed corpus | `uv run python -m ingest.chunk_and_embed --all` |
 | Add a dependency | `uv add <package>` |
 | Lint | `uv run ruff check .` |
 | Tests | `uv run pytest` |

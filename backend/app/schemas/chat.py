@@ -20,11 +20,9 @@ class CitationPayload(BaseModel):
     citation_index: int = Field(alias="citationIndex")
     chunk_id: uuid.UUID = Field(alias="chunkId")
     excerpt: str
-    ticker: str
-    company_name: str | None = Field(default=None, alias="companyName")
-    form: str
-    filing_date: date = Field(alias="filingDate")
-    page: str | None = None
+    document_title: str = Field(alias="documentTitle")
+    category: str
+    published_at: date | None = Field(default=None, alias="publishedAt")
     section: str | None = None
 
 
@@ -41,18 +39,7 @@ class CitationContextChunk(BaseModel):
     chunk_index: int = Field(alias="chunkIndex")
     role: Literal["previous", "anchor", "next"]
     text: str
-    page: str | None = None
     section: str | None = None
-
-
-class CitationContextTable(BaseModel):
-    model_config = ConfigDict(populate_by_name=True)
-
-    table_index: int = Field(alias="tableIndex")
-    title: str | None = None
-    units: str | None = None
-    markdown: str
-    table_data: dict[str, Any] = Field(alias="tableData")
 
 
 class CitationContextResponse(BaseModel):
@@ -60,13 +47,12 @@ class CitationContextResponse(BaseModel):
 
     anchor_chunk_id: uuid.UUID = Field(alias="anchorChunkId")
     document_id: uuid.UUID = Field(alias="documentId")
-    ticker: str
-    company_name: str | None = Field(default=None, alias="companyName")
-    form: str
-    filing_date: date = Field(alias="filingDate")
-    source_url: str = Field(alias="sourceUrl")
+    title: str
+    category: str
+    institution: str
+    published_at: date | None = Field(default=None, alias="publishedAt")
+    source_path: str = Field(alias="sourcePath")
     chunks: list[CitationContextChunk]
-    table: CitationContextTable | None = None
 
 
 class StatusPayload(BaseModel):

@@ -4,11 +4,9 @@ export type CitationPayload = {
   citationIndex: number
   chunkId: string
   excerpt: string
-  ticker: string
-  companyName?: string
-  form: string
-  filingDate: string
-  page?: string
+  documentTitle: string
+  category: string
+  publishedAt?: string | null
   section?: string
 }
 
@@ -34,9 +32,8 @@ function isCitationData(data: unknown): data is CitationPayload {
     typeof record.citationIndex === 'number' &&
     typeof record.chunkId === 'string' &&
     typeof record.excerpt === 'string' &&
-    typeof record.ticker === 'string' &&
-    typeof record.form === 'string' &&
-    typeof record.filingDate === 'string'
+    typeof record.documentTitle === 'string' &&
+    typeof record.category === 'string'
   )
 }
 
@@ -77,27 +74,22 @@ export function textFromMessage(message: UIMessage): string {
 }
 
 export function citationLabel(citation: CitationPayload): string {
-  const parts = [citation.ticker, citation.form, citation.filingDate]
-  if (citation.page) {
-    parts.push(`p.${citation.page}`)
+  const parts = [citation.category, citation.documentTitle]
+  if (citation.publishedAt) {
+    parts.push(citation.publishedAt)
   }
   return parts.join(' · ')
 }
 
 export function citationHeader(citation: CitationPayload): string {
-  const company = citation.companyName ?? citation.ticker
-  return `${company} · ${citation.form} · filed ${citation.filingDate}`
+  if (citation.publishedAt) {
+    return `${citation.documentTitle} · ${citation.category} · ${citation.publishedAt}`
+  }
+  return `${citation.documentTitle} · ${citation.category}`
 }
 
 export function citationSubtitle(citation: CitationPayload): string | null {
-  const parts: string[] = []
-  if (citation.page) {
-    parts.push(`Page ${citation.page}`)
-  }
-  if (citation.section) {
-    parts.push(citation.section)
-  }
-  return parts.length > 0 ? parts.join(' · ') : null
+  return citation.section ?? null
 }
 
 export function citationByIndex(

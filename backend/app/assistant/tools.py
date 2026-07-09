@@ -34,39 +34,24 @@ def _passage_from_chunk(
         document_id=chunk.document_id,
         chunk_index=chunk.chunk_index,
         text=chunk.text,
-        page=chunk.page,
         section=chunk.section,
         fusion_score=fusion_score,
-        ticker=document.ticker,
-        company_name=document.company_name,
-        form=document.form,
-        filing_date=document.filing_date,
-        fiscal_year=document.fiscal_year,
-        accession_number=document.accession_number,
+        title=document.title,
+        slug=document.slug,
+        category=document.category,
+        institution=document.institution,
+        published_at=document.published_at,
         neighbors=[],
     )
-
-
-def _parse_fiscal_years(raw: str | None) -> list[int] | None:
-    if not raw:
-        return None
-    years = [int(part.strip()) for part in raw.split(",") if part.strip()]
-    return years or None
 
 
 def _search_sync(
     deps: DocumentAgentDeps,
     query: str,
     *,
-    ticker: str | None,
-    form: str | None,
-    fiscal_years: str | None,
+    category: str | None,
 ) -> list[RetrievedPassage]:
-    filters = SearchFilters(
-        ticker=ticker,
-        form=form,
-        fiscal_years=_parse_fiscal_years(fiscal_years),
-    )
+    filters = SearchFilters(category=category)
     return deps.retriever.search(query, filters=filters)
 
 
@@ -144,34 +129,21 @@ async def _run_tool(
     return result
 
 
-async def search_filings(
+async def search_documents(
     ctx: RunContext[DocumentAgentDeps],
     query: str,
-    ticker: str | None = None,
-    form: str | None = None,
-    fiscal_years: str | None = None,
+    category: str | None = None,
 ) -> str:
-    """Search SEC filings with hybrid retrieval. Optional filters: ticker, form, fiscal_years (comma-separated)."""
-    filter_bits = [
-        bit
-        for bit in (
-            f"ticker={ticker}" if ticker else None,
-            f"form={form}" if form else None,
-            f"fiscal_years={fiscal_years}" if fiscal_years else None,
-        )
-        if bit
-    ]
-    detail = ", ".join(filter_bits) if filter_bits else "no filters"
+    """Search university documents with hybrid retrieval. Optional filter: category."""
+    detail = f"category={category}" if category else "no filters"
     passages = await _run_tool(
         ctx.deps,
-        "search_filings",
+        "search_documents",
         detail,
         _search_sync,
         ctx.deps,
         query,
-        ticker=ticker,
-        form=form,
-        fiscal_years=fiscal_years,
+        category=category,
     )
     ctx.deps.registry.register_many(passages)
     return format_passages_for_agent(passages)
@@ -231,7 +203,7 @@ async def read_surrounding_chunks(
     chunk_id: str,
     radius: int | None = None,
 ) -> str:
-    """Read chunks before and after a given chunk within the same filing."""
+    """Read chunks before and after a given chunk within the same document."""
     try:
         parsed_id = UUID(chunk_id)
     except ValueError:

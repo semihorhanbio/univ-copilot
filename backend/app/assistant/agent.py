@@ -15,7 +15,7 @@ from app.assistant.tools import (
     read_chunk,
     read_chunks,
     read_surrounding_chunks,
-    search_filings,
+    search_documents,
 )
 from app.config import settings
 
@@ -37,7 +37,7 @@ def get_document_agent() -> Agent[DocumentAgentDeps, GroundedAnswer]:
             deps_type=DocumentAgentDeps,
             output_type=GroundedAnswer,
             instructions=INSTRUCTIONS,
-            tools=[search_filings, read_chunks, read_chunk, read_surrounding_chunks],
+            tools=[search_documents, read_chunks, read_chunk, read_surrounding_chunks],
         )
     return _document_agent
 

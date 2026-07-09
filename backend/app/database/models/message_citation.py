@@ -41,11 +41,9 @@ class MessageCitation(Base):
     )
     citation_index: Mapped[int] = mapped_column(Integer, nullable=False)
     excerpt: Mapped[str] = mapped_column(Text, nullable=False)
-    ticker: Mapped[str] = mapped_column(String(16), nullable=False)
-    company_name: Mapped[str | None] = mapped_column(String(255))
-    form: Mapped[str] = mapped_column(String(16), nullable=False)
-    filing_date: Mapped[date] = mapped_column(Date, nullable=False)
-    page: Mapped[str | None] = mapped_column(String(64))
+    document_title: Mapped[str] = mapped_column(String(512), nullable=False)
+    category: Mapped[str] = mapped_column(String(64), nullable=False)
+    published_at: Mapped[date | None] = mapped_column(Date)
     section: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

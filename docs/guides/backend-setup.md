@@ -85,10 +85,20 @@ Then notebooks can import backend modules:
 from app.config import settings
 ```
 
-## Sample SEC data
+## Sample university documents
 
-From the repo root (stdlib-only script, no backend env needed):
+Load the markdown corpus from `data/`, then chunk and embed:
 
 ```bash
-uv run data/download.py
+cd backend
+uv sync
+uv run alembic upgrade head
+uv run python -m ingest.load_source_documents
+uv run python -m ingest.chunk_and_embed --all
+```
+
+Force-refresh one document:
+
+```bash
+uv run python -m ingest.chunk_and_embed --slug 01-akademik-takvim-2025-2026 --force
 ```
