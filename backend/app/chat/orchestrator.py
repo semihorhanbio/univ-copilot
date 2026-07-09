@@ -1,4 +1,4 @@
-"""Coordinates one chat turn: agent → validate → stream → persist."""
+"""Coordinates one chat turn: retrieve+answer → validate → stream → persist."""
 
 from __future__ import annotations
 
@@ -15,8 +15,8 @@ from app.assistant.outputs import GroundedAnswer
 from app.auth.dependencies import CurrentUser
 from app.chat.messages import text_from_parts
 from app.chat.streaming import (
-    stream_grounded_turn_and_persist,
     stream_error,
+    stream_grounded_turn_and_persist,
     stream_status,
 )
 from app.grounding.validator import GroundingValidator, prune_unreferenced_citations
@@ -24,8 +24,6 @@ from app.retrieval.retriever import DocumentRetriever
 from app.schemas.chat import UIMessage
 
 logger = logging.getLogger(__name__)
-
-MAX_VALIDATION_ATTEMPTS = 2
 
 
 async def _yield_status_updates(
@@ -65,55 +63,39 @@ async def run_turn(
     async for event in stream_status("analyzing", "Sorunuz analiz ediliyor…"):
         yield event
 
-    grounded: GroundedAnswer | None = None
-    validation = None
-    for attempt in range(1, MAX_VALIDATION_ATTEMPTS + 1):
-        registry = TurnRegistry()
-        status_queue = asyncio.Queue()
+    registry = TurnRegistry()
+    status_queue: asyncio.Queue[tuple[str, str]] = asyncio.Queue()
 
-        def on_status(stage: str, message: str) -> None:
-            loop.call_soon_threadsafe(status_queue.put_nowait, (stage, message))
+    def on_status(stage: str, message: str) -> None:
+        loop.call_soon_threadsafe(status_queue.put_nowait, (stage, message))
 
-        deps = DocumentAgentDeps(
-            retriever=retriever,
-            registry=registry,
-            thread_id=thread_id,
-            user_id=user.id,
-            on_status=on_status,
-        )
-        agent_task = asyncio.create_task(
-            asyncio.to_thread(run_document_agent, query, deps)
-        )
+    deps = DocumentAgentDeps(
+        retriever=retriever,
+        registry=registry,
+        thread_id=thread_id,
+        user_id=user.id,
+        on_status=on_status,
+    )
+    agent_task = asyncio.create_task(
+        asyncio.to_thread(run_document_agent, query, deps)
+    )
 
-        async for event in _yield_status_updates(status_queue, agent_task):
-            yield event
+    async for event in _yield_status_updates(status_queue, agent_task):
+        yield event
 
-        try:
-            grounded = await agent_task
-        except Exception as exc:
-            logger.exception("Document agent failed for thread %s", thread_id)
-            async for event in stream_error(f"Asistan çalışması başarısız oldu: {exc}"):
-                yield event
-            return
-
-        async for event in stream_status("verifying", "Alıntılar doğrulanıyor…"):
-            yield event
-
-        grounded = prune_unreferenced_citations(grounded)
-        validation = await GroundingValidator().validate(grounded, registry)
-        if validation.ok or attempt == MAX_VALIDATION_ATTEMPTS:
-            break
-
-        async for event in stream_status(
-            "retrying",
-            "Alıntılar tam doğrulanamadı; daha sıkı dayanakla yeniden deneniyor…",
-        ):
-            yield event
-
-    if grounded is None or validation is None:
-        async for event in stream_error("Asistan yanıt üretmeden önce başarısız oldu."):
+    try:
+        grounded = await agent_task
+    except Exception as exc:
+        logger.exception("Document agent failed for thread %s", thread_id)
+        async for event in stream_error(f"Asistan çalışması başarısız oldu: {exc}"):
             yield event
         return
+
+    async for event in stream_status("verifying", "Alıntılar doğrulanıyor…"):
+        yield event
+
+    grounded = prune_unreferenced_citations(grounded)
+    validation = await GroundingValidator().validate(grounded, registry)
 
     if validation.ok:
         async for event in stream_status("streaming", "Yanıt hazırlanıyor…"):

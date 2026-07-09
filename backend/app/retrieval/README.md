@@ -38,9 +38,11 @@ flowchart TD
 
 4. **Fusion** — `fusion.reciprocal_rank_fusion` merges the two ID lists. Each appearance at rank `r` (1-based) adds `1 / (k + r)` to that chunk's score. Results are sorted by total score descending; the list is truncated to `top_k`.
 
-5. **Hydrate** — `retriever.DocumentRetriever` loads full chunk rows (with parent document) for fused IDs, preserving fusion order.
+5. **Hydrate** — `retriever.DocumentRetriever` loads full chunk rows (with parent document) for ranked IDs, preserving order.
 
-6. **Neighbors** — When `include_neighbors=True` (default), each hit fetches adjacent chunks within `retrieval_neighbor_radius` indices in the same document. Neighbors are attached to the parent passage with `fusion_score=0.0` and are deduplicated across hits.
+POC chat path uses **vector-only** search (`hybrid=False`, `include_neighbors=False`). Pass `hybrid=True` to restore FTS + RRF.
+
+6. **Neighbors** — When `include_neighbors=True`, each hit fetches adjacent chunks within `retrieval_neighbor_radius` indices in the same document. Neighbors are attached to the parent passage with `fusion_score=0.0` and are deduplicated across hits. Default is `False` for the POC path.
 
 7. **Format** — `types.format_passages_for_agent` turns passages into bounded, grep-style text for agent tools (excerpt and total output caps below).
 

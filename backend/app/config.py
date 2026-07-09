@@ -21,13 +21,12 @@ class Settings(BaseSettings):
     openai_api_key: str
     openai_embedding_model: str = "text-embedding-3-small"
     openai_embedding_dimensions: int = 1536
-    openai_chat_model: str = "gpt-5.5"
-    openai_grounding_model: str = "gpt-4.1-mini"
-    openai_agent_request_limit: int = 20
+    openai_chat_model: str = "gpt-4.1-mini"
     openai_agent_temperature: float = 0.0
 
-    retrieval_candidate_k: int = 50
-    retrieval_top_k: int = 10
+    # POC defaults: vector-only, small context, no neighbor expansion.
+    retrieval_candidate_k: int = 20
+    retrieval_top_k: int = 5
     retrieval_rrf_k: int = 60
     retrieval_neighbor_radius: int = 1
     retrieval_fts_config: str = "turkish"

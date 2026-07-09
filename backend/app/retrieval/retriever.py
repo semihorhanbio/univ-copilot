@@ -27,7 +27,8 @@ class DocumentRetriever:
         filters: SearchFilters | None = None,
         top_k: int | None = None,
         candidate_k: int | None = None,
-        include_neighbors: bool = True,
+        include_neighbors: bool = False,
+        hybrid: bool = False,
         session: Session | None = None,
     ) -> list[RetrievedPassage]:
         resolved_top_k = top_k if top_k is not None else settings.retrieval_top_k
@@ -42,6 +43,7 @@ class DocumentRetriever:
                 top_k=resolved_top_k,
                 candidate_k=resolved_candidate_k,
                 include_neighbors=include_neighbors,
+                hybrid=hybrid,
             )
 
         with get_session() as owned_session:
@@ -52,6 +54,7 @@ class DocumentRetriever:
                 top_k=resolved_top_k,
                 candidate_k=resolved_candidate_k,
                 include_neighbors=include_neighbors,
+                hybrid=hybrid,
             )
 
     def _search_with_session(
@@ -63,38 +66,46 @@ class DocumentRetriever:
         top_k: int,
         candidate_k: int,
         include_neighbors: bool,
+        hybrid: bool,
     ) -> list[RetrievedPassage]:
-        with ThreadPoolExecutor(max_workers=2) as prep:
-            embed_future = prep.submit(embed_query, query)
-            kw_future = prep.submit(extract_fts_keywords, query, filters=filters)
-            query_vec = embed_future.result()
-            fts_query = kw_future.result()
+        query_vec = embed_query(query)
 
-        semantic_hits, fts_hits = _dual_search(
-            query_vec,
-            fts_query,
-            candidate_k=candidate_k,
-            filters=filters,
-        )
+        if hybrid:
+            fts_query = extract_fts_keywords(query, filters=filters)
+            semantic_hits, fts_hits = _dual_search(
+                query_vec,
+                fts_query,
+                candidate_k=candidate_k,
+                filters=filters,
+            )
+            semantic_ids = [hit.chunk_id for hit in semantic_hits]
+            fts_ids = [hit.chunk_id for hit in fts_hits]
+            ranked = reciprocal_rank_fusion(
+                [semantic_ids, fts_ids],
+                k=settings.retrieval_rrf_k,
+            )[:top_k]
+        else:
+            semantic_hits = semantic_search(
+                session,
+                query_vec,
+                limit=top_k,
+                filters=filters,
+            )
+            ranked = [
+                (hit.chunk_id, float(hit.score or 0.0)) for hit in semantic_hits
+            ]
 
-        semantic_ids = [hit.chunk_id for hit in semantic_hits]
-        fts_ids = [hit.chunk_id for hit in fts_hits]
-        fused = reciprocal_rank_fusion(
-            [semantic_ids, fts_ids],
-            k=settings.retrieval_rrf_k,
-        )[:top_k]
-
-        if not fused:
+        if not ranked:
             return []
 
-        fused_ids = [chunk_id for chunk_id, _ in fused]
-        fusion_scores = {chunk_id: score for chunk_id, score in fused}
-        chunks_by_id = get_chunks_by_ids(session, fused_ids)
+        ranked_ids = [chunk_id for chunk_id, _ in ranked]
+        fusion_scores = {chunk_id: score for chunk_id, score in ranked}
+        chunks_by_id = get_chunks_by_ids(session, ranked_ids)
 
         passages: list[RetrievedPassage] = []
-        seen_neighbor_ids: set[UUID] = set(fused_ids)
+        seen_neighbor_ids: set[UUID] = set(ranked_ids)
 
-        for chunk_id in fused_ids:
+        for chunk_id in ranked_ids:
             chunk = chunks_by_id.get(chunk_id)
             if chunk is None or chunk.document is None:
                 continue
