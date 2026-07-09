@@ -30,9 +30,9 @@ const SOURCE_MARKDOWN_CLASSES = cn(
 )
 
 const CHUNK_LABELS: Record<CitationContextChunk['role'], string> = {
-  previous: 'Previous context',
-  anchor: 'Cited passage',
-  next: 'Next context',
+  previous: 'Önceki bağlam',
+  anchor: 'Alıntılanan pasaj',
+  next: 'Sonraki bağlam',
 }
 
 function pipeTableCells(line: string): string[] {
@@ -129,7 +129,7 @@ function SourceChunkCard({ chunk }: { chunk: CitationContextChunk }) {
         >
           {CHUNK_LABELS[chunk.role]}
         </span>
-        <Badge variant="outline">Chunk {chunk.chunkIndex}</Badge>
+        <Badge variant="outline">Parça {chunk.chunkIndex}</Badge>
         {chunk.section ? <Badge variant="outline">{chunk.section}</Badge> : null}
       </div>
       <div className="overflow-x-auto">
@@ -170,7 +170,7 @@ export function SourcePassageSheet({ citation, onOpenChange }: SourcePassageShee
       } catch {
         if (mounted) {
           setContext(fallbackContext(activeCitation))
-          setError('Could not load neighboring chunks. Showing the saved excerpt.')
+          setError('Komşu parçalar yüklenemedi. Kayıtlı alıntı gösteriliyor.')
         }
       } finally {
         if (mounted) {
@@ -204,7 +204,7 @@ export function SourcePassageSheet({ citation, onOpenChange }: SourcePassageShee
                 <SheetTitle className="text-base">{citation.documentTitle}</SheetTitle>
               </div>
               <SheetDescription className="sr-only">
-                Source passage for citation {citation.citationIndex}
+                {citation.citationIndex} numaralı alıntı için kaynak pasaj
               </SheetDescription>
               <div className="flex flex-wrap gap-1.5 pt-1">
                 <Badge variant="secondary">{citation.category}</Badge>
@@ -220,16 +220,16 @@ export function SourcePassageSheet({ citation, onOpenChange }: SourcePassageShee
             <div className="flex-1 space-y-3 overflow-y-auto p-4">
               <div>
                 <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                  Source context
+                  Kaynak bağlamı
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Neighboring chunks are shown around the cited passage for continuity.
+                  Süreklilik için alıntılanan pasajın çevresindeki komşu parçalar gösterilir.
                 </p>
               </div>
 
               {loading ? (
                 <div className="rounded-xl border border-dashed bg-muted/30 p-4">
-                  <Loader variant="loading-dots" text="Loading source context" size="sm" />
+                  <Loader variant="loading-dots" text="Kaynak bağlamı yükleniyor" size="sm" />
                 </div>
               ) : null}
 

@@ -19,7 +19,7 @@ export function ChatError({ error }: ChatErrorProps) {
         {classified.message}
         {classified.showLoginLink ? (
           <Link to="/login" className="mt-1 inline-block font-medium text-foreground">
-            Sign in again
+            Yeniden giriş yap
           </Link>
         ) : null}
       </AlertDescription>

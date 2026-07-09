@@ -16,8 +16,8 @@ from app.grounding.validator import ValidationResult
 from app.schemas.chat import CitationPart, StatusPart, StatusPayload, UIMessage
 
 GROUNDING_FAILURE_MESSAGE = (
-    "I found relevant source passages, but I could not fully verify the answer "
-    "against them. Try asking a narrower question or breaking it into smaller parts."
+    "İlgili kaynak pasajlar bulundu, ancak yanıt bunlara göre tam doğrulanamadı. "
+    "Daha dar bir soru sorun veya soruyu daha küçük parçalara bölün."
 )
 
 

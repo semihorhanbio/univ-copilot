@@ -22,12 +22,12 @@ export function SignUp() {
     setMessage(null)
 
     if (password !== confirmPassword) {
-      setError('Passwords do not match.')
+      setError('Şifreler eşleşmiyor.')
       return
     }
 
     if (password.length < 6) {
-      setError('Password must be at least 6 characters.')
+      setError('Şifre en az 6 karakter olmalıdır.')
       return
     }
 
@@ -50,17 +50,19 @@ export function SignUp() {
       return
     }
 
-    setMessage('Account created. Check your email to confirm your address, then sign in.')
+    setMessage(
+      'Hesap oluşturuldu. Adresinizi doğrulamak için e-postanızı kontrol edin, ardından giriş yapın.',
+    )
   }
 
   return (
     <AuthLayout
-      title="Create account"
-      description="Sign up with your work email to use Document Copilot."
+      title="Hesap oluştur"
+      description="Üniversite Asistanı’nı kullanmak için e-posta adresinizle kayıt olun."
     >
       <form className="space-y-4" onSubmit={handleSubmit}>
         <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">E-posta</Label>
           <Input
             id="email"
             type="email"
@@ -68,12 +70,12 @@ export function SignUp() {
             required
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            placeholder="you@driftwood.com"
+            placeholder="ornek@universite.edu.tr"
           />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password">Şifre</Label>
           <Input
             id="password"
             type="password"
@@ -85,7 +87,7 @@ export function SignUp() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="confirm-password">Confirm password</Label>
+          <Label htmlFor="confirm-password">Şifreyi onayla</Label>
           <Input
             id="confirm-password"
             type="password"
@@ -109,14 +111,14 @@ export function SignUp() {
         ) : null}
 
         <Button type="submit" className="w-full" disabled={isSubmitting}>
-          {isSubmitting ? 'Creating account…' : 'Create account'}
+          {isSubmitting ? 'Hesap oluşturuluyor…' : 'Hesap oluştur'}
         </Button>
       </form>
 
       <p className="mt-4 text-center text-sm text-muted-foreground">
-        Already have an account?{' '}
+        Zaten hesabınız var mı?{' '}
         <Link to="/login" className="text-foreground underline-offset-4 hover:underline">
-          Sign in
+          Giriş yap
         </Link>
       </p>
     </AuthLayout>

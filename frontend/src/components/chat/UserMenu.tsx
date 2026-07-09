@@ -28,7 +28,7 @@ export function UserMenu() {
   const navigate = useNavigate()
   const session = useSession()
   const { isMobile } = useSidebar()
-  const email = session?.user?.email ?? 'Account'
+  const email = session?.user?.email ?? 'Hesap'
 
   async function handleSignOut() {
     await supabase.auth.signOut()
@@ -51,7 +51,7 @@ export function UserMenu() {
               </Avatar>
               <div className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-medium">{email}</span>
-                <span className="truncate text-xs text-muted-foreground">Signed in</span>
+                <span className="truncate text-xs text-muted-foreground">Oturum açık</span>
               </div>
               <ChevronsUpDown className="ml-auto size-4 text-muted-foreground" />
             </SidebarMenuButton>
@@ -68,7 +68,7 @@ export function UserMenu() {
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => void handleSignOut()}>
               <LogOut className="size-4" />
-              Sign out
+              Çıkış yap
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

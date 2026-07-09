@@ -24,7 +24,7 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
       if (err instanceof ApiError) {
         setError(err.message)
       } else {
-        setError('Could not load conversations.')
+        setError('Sohbetler yüklenemedi.')
       }
     }
   }, [])

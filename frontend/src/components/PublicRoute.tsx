@@ -13,7 +13,7 @@ export function PublicRoute({ children }: PublicRouteProps) {
   if (session === undefined) {
     return (
       <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
-        Loading session…
+        Oturum yükleniyor…
       </div>
     )
   }

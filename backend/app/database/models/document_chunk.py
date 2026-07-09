@@ -21,8 +21,8 @@ if TYPE_CHECKING:
 class DocumentChunk(Base):
     """Retrieval-ready passage with embedding for semantic search.
 
-    The generated `search_vector` tsvector column is created in the first Alembic
-    migration (autogenerate cannot reliably infer generated columns).
+    The generated `search_vector` tsvector column is created in Alembic
+    (autogenerate cannot reliably infer generated columns).
     """
 
     __tablename__ = "document_chunks"

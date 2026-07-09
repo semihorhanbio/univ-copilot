@@ -106,7 +106,7 @@ function ChatThreadLoader({ threadId }: { threadId: string }) {
           return
         }
 
-        const error = err instanceof Error ? err : new Error('Could not load this conversation.')
+        const error = err instanceof Error ? err : new Error('Bu sohbet yüklenemedi.')
 
         if (err instanceof ApiError && err.status === 404) {
           navigate('/chats', { replace: true })
@@ -141,7 +141,7 @@ function ChatThreadLoader({ threadId }: { threadId: string }) {
           <p className="text-sm text-muted-foreground">{classified.message}</p>
           {classified.showLoginLink ? (
             <Link to="/login" className="text-sm font-medium underline underline-offset-4">
-              Sign in again
+              Yeniden giriş yap
             </Link>
           ) : (
             <button
@@ -149,7 +149,7 @@ function ChatThreadLoader({ threadId }: { threadId: string }) {
               className="text-sm font-medium underline underline-offset-4"
               onClick={() => setReloadKey((value) => value + 1)}
             >
-              Try again
+              Tekrar dene
             </button>
           )}
         </div>
@@ -160,7 +160,7 @@ function ChatThreadLoader({ threadId }: { threadId: string }) {
   if (initialMessages === null) {
     return (
       <div className="flex flex-1 items-center justify-center p-6">
-        <Loader variant="text-shimmer" text="Loading conversation…" />
+        <Loader variant="text-shimmer" text="Sohbet yükleniyor…" />
       </div>
     )
   }

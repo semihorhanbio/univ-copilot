@@ -36,12 +36,12 @@ export function Login() {
 
   return (
     <AuthLayout
-      title="Sign in"
-      description="Use your email and password to access Document Copilot."
+      title="Giriş yap"
+      description="Üniversite Asistanı’na erişmek için e-posta ve şifrenizi kullanın."
     >
       <form className="space-y-4" onSubmit={handleSubmit}>
         <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">E-posta</Label>
           <Input
             id="email"
             type="email"
@@ -49,12 +49,12 @@ export function Login() {
             required
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            placeholder="you@driftwood.com"
+            placeholder="ornek@universite.edu.tr"
           />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password">Şifre</Label>
           <Input
             id="password"
             type="password"
@@ -72,14 +72,14 @@ export function Login() {
         ) : null}
 
         <Button type="submit" className="w-full" disabled={isSubmitting}>
-          {isSubmitting ? 'Signing in…' : 'Sign in'}
+          {isSubmitting ? 'Giriş yapılıyor…' : 'Giriş yap'}
         </Button>
       </form>
 
       <p className="mt-4 text-center text-sm text-muted-foreground">
-        Need an account?{' '}
+        Hesabınız yok mu?{' '}
         <Link to="/signup" className="text-foreground underline-offset-4 hover:underline">
-          Sign up
+          Kayıt ol
         </Link>
       </p>
     </AuthLayout>

@@ -19,14 +19,23 @@ function messageIncludesAny(text: string, needles: string[]): boolean {
   return needles.some((needle) => lower.includes(needle.toLowerCase()))
 }
 
+function looksLikeValidationPayload(text: string): boolean {
+  return messageIncludesAny(text, [
+    'union_tag_invalid',
+    '"detail"',
+    'unprocessable',
+    'expected_tags',
+  ])
+}
+
 export function classifyChatError(error: Error): ClassifiedChatError {
   if (error instanceof ApiError) {
     if (error.isNetworkError) {
       return {
         kind: 'network',
-        title: 'Connection problem',
+        title: 'Bağlantı sorunu',
         message:
-          "Can't reach the server. Check your connection and that the backend is running.",
+          'Sunucuya ulaşılamıyor. Bağlantınızı ve arka uç servisinin çalıştığını kontrol edin.',
         showLoginLink: false,
       }
     }
@@ -34,8 +43,8 @@ export function classifyChatError(error: Error): ClassifiedChatError {
     if (error.status === 401) {
       return {
         kind: 'auth',
-        title: 'Session expired',
-        message: 'Your sign-in session has expired. Please sign in again.',
+        title: 'Oturum süresi doldu',
+        message: 'Oturumunuzun süresi doldu. Lütfen yeniden giriş yapın.',
         showLoginLink: true,
       }
     }
@@ -43,8 +52,17 @@ export function classifyChatError(error: Error): ClassifiedChatError {
     if (error.status === 403) {
       return {
         kind: 'auth',
-        title: 'Access denied',
-        message: 'You do not have access to this conversation.',
+        title: 'Erişim reddedildi',
+        message: 'Bu sohbete erişim yetkiniz yok.',
+        showLoginLink: false,
+      }
+    }
+
+    if (error.status === 422) {
+      return {
+        kind: 'generic',
+        title: 'İstek geçersiz',
+        message: 'Mesaj gönderilemedi. Sayfayı yenileyip tekrar deneyin.',
         showLoginLink: false,
       }
     }
@@ -52,30 +70,47 @@ export function classifyChatError(error: Error): ClassifiedChatError {
 
   const text = error.message || ''
 
-  if (
-    messageIncludesAny(text, [
-      'grounding',
-      'citation',
-      'verified against source',
-      'source passages',
-      'fully verify',
-    ])
-  ) {
+  if (looksLikeValidationPayload(text)) {
     return {
-      kind: 'grounding',
-      title: 'Answer not verified',
-      message:
-        text ||
-        'The answer could not be verified against source documents. Try rephrasing your question.',
+      kind: 'generic',
+      title: 'İstek geçersiz',
+      message: 'Mesaj gönderilemedi. Sayfayı yenileyip tekrar deneyin.',
       showLoginLink: false,
     }
   }
 
-  if (messageIncludesAny(text, ['assistant run failed', 'retrieval', 'search'])) {
+  if (
+    messageIncludesAny(text, [
+      'grounding',
+      'verified against source',
+      'source passages',
+      'fully verify',
+      'doğrulanamadı',
+      'kaynak pasaj',
+    ])
+  ) {
+    return {
+      kind: 'grounding',
+      title: 'Yanıt doğrulanamadı',
+      message:
+        text ||
+        'Yanıt kaynak belgelere göre doğrulanamadı. Soruyu yeniden ifade etmeyi deneyin.',
+      showLoginLink: false,
+    }
+  }
+
+  if (
+    messageIncludesAny(text, [
+      'assistant run failed',
+      'asistan çalışması',
+      'retrieval',
+    ])
+  ) {
     return {
       kind: 'retrieval',
-      title: 'Search failed',
-      message: 'Search or analysis failed. Please try again.',
+      title: 'Arama başarısız',
+      message:
+        text || 'Arama veya analiz başarısız oldu. Lütfen tekrar deneyin.',
       showLoginLink: false,
     }
   }
@@ -83,17 +118,17 @@ export function classifyChatError(error: Error): ClassifiedChatError {
   if (messageIncludesAny(text, ['failed to fetch', 'network', 'cors'])) {
     return {
       kind: 'network',
-      title: 'Connection problem',
+      title: 'Bağlantı sorunu',
       message:
-        "Can't reach the server. Check your connection and that the backend is running.",
+        'Sunucuya ulaşılamıyor. Bağlantınızı ve arka uç servisinin çalıştığını kontrol edin.',
       showLoginLink: false,
     }
   }
 
   return {
     kind: 'generic',
-    title: 'Something went wrong',
-    message: text || 'Something went wrong while sending your message.',
+    title: 'Bir şeyler ters gitti',
+    message: text || 'Mesajınız gönderilirken bir hata oluştu.',
     showLoginLink: false,
   }
 }

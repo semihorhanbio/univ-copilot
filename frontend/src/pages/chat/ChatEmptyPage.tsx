@@ -28,11 +28,11 @@ export function ChatEmptyPage() {
         <LogoMark className="size-12" />
         <div className="space-y-1.5">
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            How can I help with your filings?
+            Üniversite belgeleriniz hakkında nasıl yardımcı olabilirim?
           </h1>
           <p className="max-w-md text-sm text-muted-foreground">
-            Ask a question about SEC filings. Every answer is grounded in source documents
-            with verifiable citations.
+            Akademik takvim, ücretler, burs, yurt, sınav ve Erasmus gibi konularda sorun.
+            Her yanıt kaynak belgelere dayandırılır ve alıntılarla doğrulanır.
           </p>
         </div>
       </div>

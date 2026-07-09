@@ -34,7 +34,7 @@ function CopyButton({ text }: { text: string }) {
       size="icon-sm"
       className="text-muted-foreground"
       onClick={() => void handleCopy()}
-      aria-label="Copy answer"
+      aria-label="Yanıtı kopyala"
     >
       {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
     </Button>
@@ -68,7 +68,7 @@ export function AssistantMessage({
 
       {hasNoEvidence ? (
         <p className="rounded-lg border border-dashed bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-          No filing evidence was found to support this answer.
+          Bu yanıtı destekleyecek belge kanıtı bulunamadı.
         </p>
       ) : null}
 

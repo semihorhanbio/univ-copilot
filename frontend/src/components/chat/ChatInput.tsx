@@ -37,23 +37,23 @@ export function ChatInput({ status, onSend, onStop }: ChatInputProps) {
           onSubmit={submit}
           className="rounded-2xl"
         >
-          <PromptInputTextarea placeholder="Ask about SEC filings…" />
+          <PromptInputTextarea placeholder="Üniversite belgeleriyle ilgili sorun…" />
           <PromptInputActions className="justify-end pt-1">
             {isBusy ? (
-              <PromptInputAction tooltip="Stop">
+              <PromptInputAction tooltip="Durdur">
                 <Button type="button" size="icon" className="rounded-full" onClick={onStop}>
                   <Square className="size-4 fill-current" />
                 </Button>
               </PromptInputAction>
             ) : (
-              <PromptInputAction tooltip="Send">
+              <PromptInputAction tooltip="Gönder">
                 <Button
                   type="button"
                   size="icon"
                   className="rounded-full"
                   onClick={submit}
                   disabled={input.trim() === ''}
-                  aria-label="Send message"
+                  aria-label="Mesajı gönder"
                 >
                   <ArrowUp className="size-4" />
                 </Button>
@@ -62,7 +62,7 @@ export function ChatInput({ status, onSend, onStop }: ChatInputProps) {
           </PromptInputActions>
         </PromptInput>
         <p className="mt-2 text-center text-xs text-muted-foreground">
-          Answers are grounded in SEC filings. Verify citations before relying on them.
+          Yanıtlar üniversite belgelerine dayandırılır. Alıntıları kullanmadan önce doğrulayın.
         </p>
       </div>
     </div>

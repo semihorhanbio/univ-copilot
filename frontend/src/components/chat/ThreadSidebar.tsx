@@ -64,7 +64,7 @@ export function ThreadSidebar() {
     setIsDeleting(true)
     try {
       await deleteThread(threadToDelete.id)
-      toast.success('Conversation deleted')
+      toast.success('Sohbet silindi')
 
       if (threadToDelete.id === threadId) {
         navigate('/chats', { replace: true })
@@ -73,7 +73,7 @@ export function ThreadSidebar() {
       if (isMobile) setOpenMobile(false)
       setThreadToDelete(null)
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Could not delete conversation.'
+      const message = err instanceof Error ? err.message : 'Sohbet silinemedi.'
       toast.error(message)
     } finally {
       setIsDeleting(false)
@@ -92,7 +92,7 @@ export function ThreadSidebar() {
             disabled={isCreating}
           >
             <Plus className="size-4" />
-            {isCreating ? 'Creating…' : 'New chat'}
+            {isCreating ? 'Oluşturuluyor…' : 'Yeni sohbet'}
           </Button>
         </SidebarHeader>
 
@@ -118,7 +118,7 @@ export function ThreadSidebar() {
           ) : null}
 
           {!isLoading && !error && threads.length === 0 ? (
-            <p className="px-3 py-2 text-sm text-muted-foreground">No conversations yet.</p>
+            <p className="px-3 py-2 text-sm text-muted-foreground">Henüz sohbet yok.</p>
           ) : null}
 
           {!isLoading && !error
@@ -145,8 +145,8 @@ export function ThreadSidebar() {
                           </SidebarMenuButton>
                           <SidebarMenuAction
                             showOnHover
-                            aria-label={`Delete conversation: ${thread.title}`}
-                            title="Delete conversation"
+                            aria-label={`Sohbeti sil: ${thread.title}`}
+                            title="Sohbeti sil"
                             className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:text-destructive"
                             disabled={isDeleting}
                             onClick={(event) => {
@@ -186,14 +186,14 @@ export function ThreadSidebar() {
             <AlertDialogMedia className="bg-destructive/10 text-destructive">
               <Trash2 />
             </AlertDialogMedia>
-            <AlertDialogTitle>Delete this conversation?</AlertDialogTitle>
+            <AlertDialogTitle>Bu sohbet silinsin mi?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete “{threadToDelete?.title}” and its message history.
-              This action cannot be undone.
+              “{threadToDelete?.title}” ve mesaj geçmişi kalıcı olarak silinecek.
+              Bu işlem geri alınamaz.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={isDeleting}>İptal</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               disabled={isDeleting}
@@ -202,7 +202,7 @@ export function ThreadSidebar() {
                 void handleDeleteThread()
               }}
             >
-              {isDeleting ? 'Deleting…' : 'Delete'}
+              {isDeleting ? 'Siliniyor…' : 'Sil'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

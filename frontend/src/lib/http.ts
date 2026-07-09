@@ -126,14 +126,14 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     }
 
     if (error instanceof DOMException && error.name === 'AbortError') {
-      throw new ApiError('Request timed out', {
+      throw new ApiError('İstek zaman aşımına uğradı', {
         status: 0,
         isNetworkError: true,
       })
     }
 
     if (error instanceof TypeError) {
-      throw new ApiError('Network error', {
+      throw new ApiError('Ağ hatası', {
         status: 0,
         isNetworkError: true,
       })

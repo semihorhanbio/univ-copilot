@@ -1,9 +1,16 @@
 import { useMemo } from 'react'
-import { DefaultChatTransport } from 'ai'
+import { DefaultChatTransport, type UIMessage } from 'ai'
 
 import { getAccessToken } from '@/lib/api'
 import { isStatusPart, type PipelineStatus } from '@/lib/citations'
 import { env } from '@/lib/env'
+
+function stripStatusParts(messages: UIMessage[]): UIMessage[] {
+  return messages.map((message) => ({
+    ...message,
+    parts: message.parts.filter((part) => !isStatusPart(part)),
+  }))
+}
 
 async function consumeStatusStream(
   stream: ReadableStream<Uint8Array>,
@@ -57,7 +64,7 @@ export function useChatTransport(
           return token ? { Authorization: `Bearer ${token}` } : {}
         },
         prepareSendMessagesRequest: ({ messages }) => ({
-          body: { threadId, messages },
+          body: { threadId, messages: stripStatusParts(messages) },
         }),
         fetch: async (input, init) => {
           const response = await fetch(input, init)

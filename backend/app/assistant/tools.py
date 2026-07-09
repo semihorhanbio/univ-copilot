@@ -135,7 +135,7 @@ async def search_documents(
     category: str | None = None,
 ) -> str:
     """Search university documents with hybrid retrieval. Optional filter: category."""
-    detail = f"category={category}" if category else "no filters"
+    detail = f"category={category}" if category else "filtre yok"
     passages = await _run_tool(
         ctx.deps,
         "search_documents",

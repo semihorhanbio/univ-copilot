@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import uuid
 from collections.abc import AsyncIterator
 
@@ -21,6 +22,8 @@ from app.chat.streaming import (
 from app.grounding.validator import GroundingValidator, prune_unreferenced_citations
 from app.retrieval.retriever import DocumentRetriever
 from app.schemas.chat import UIMessage
+
+logger = logging.getLogger(__name__)
 
 MAX_VALIDATION_ATTEMPTS = 2
 
@@ -59,7 +62,7 @@ async def run_turn(
             yield event
         return
 
-    async for event in stream_status("analyzing", "Analyzing your question…"):
+    async for event in stream_status("analyzing", "Sorunuz analiz ediliyor…"):
         yield event
 
     grounded: GroundedAnswer | None = None
@@ -88,11 +91,12 @@ async def run_turn(
         try:
             grounded = await agent_task
         except Exception as exc:
-            async for event in stream_error(f"Assistant run failed: {exc}"):
+            logger.exception("Document agent failed for thread %s", thread_id)
+            async for event in stream_error(f"Asistan çalışması başarısız oldu: {exc}"):
                 yield event
             return
 
-        async for event in stream_status("verifying", "Verifying citations…"):
+        async for event in stream_status("verifying", "Alıntılar doğrulanıyor…"):
             yield event
 
         grounded = prune_unreferenced_citations(grounded)
@@ -102,17 +106,17 @@ async def run_turn(
 
         async for event in stream_status(
             "retrying",
-            "Could not fully verify citations; retrying with stricter grounding…",
+            "Alıntılar tam doğrulanamadı; daha sıkı dayanakla yeniden deneniyor…",
         ):
             yield event
 
     if grounded is None or validation is None:
-        async for event in stream_error("Assistant run failed before producing an answer."):
+        async for event in stream_error("Asistan yanıt üretmeden önce başarısız oldu."):
             yield event
         return
 
     if validation.ok:
-        async for event in stream_status("streaming", "Preparing answer…"):
+        async for event in stream_status("streaming", "Yanıt hazırlanıyor…"):
             yield event
 
     async for event in stream_grounded_turn_and_persist(

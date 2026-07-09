@@ -6,7 +6,7 @@ import uuid
 from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class TextPart(BaseModel):
@@ -65,6 +65,8 @@ class StatusPart(BaseModel):
     data: StatusPayload
 
 
+# Persisted / durable parts only. Status parts are ephemeral UI progress events
+# that the AI SDK may keep in client history and resend on follow-up turns.
 MessagePart = Annotated[TextPart | CitationPart, Field(discriminator="type")]
 
 
@@ -72,6 +74,23 @@ class UIMessage(BaseModel):
     id: str | None = None
     role: Literal["user", "assistant", "system"]
     parts: list[MessagePart]
+
+    @model_validator(mode="before")
+    @classmethod
+    def drop_ephemeral_status_parts(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        raw_parts = data.get("parts")
+        if not isinstance(raw_parts, list):
+            return data
+        return {
+            **data,
+            "parts": [
+                part
+                for part in raw_parts
+                if not (isinstance(part, dict) and part.get("type") == "data-status")
+            ],
+        }
 
 
 class CreateThreadRequest(BaseModel):

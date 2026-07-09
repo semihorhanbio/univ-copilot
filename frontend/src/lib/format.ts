@@ -1,7 +1,7 @@
 export function formatRelativeTime(isoDate: string): string {
   const date = new Date(isoDate)
   const diffSeconds = Math.round((date.getTime() - Date.now()) / 1000)
-  const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+  const rtf = new Intl.RelativeTimeFormat('tr', { numeric: 'auto' })
 
   const divisions: Array<{ amount: number; unit: Intl.RelativeTimeFormatUnit }> = [
     { amount: 60, unit: 'second' },
@@ -24,9 +24,9 @@ export function formatRelativeTime(isoDate: string): string {
   return rtf.format(duration, 'year')
 }
 
-export type RecencyGroup = 'Today' | 'Yesterday' | 'Previous 7 days' | 'Older'
+export type RecencyGroup = 'Bugün' | 'Dün' | 'Son 7 gün' | 'Daha eski'
 
-const RECENCY_ORDER: RecencyGroup[] = ['Today', 'Yesterday', 'Previous 7 days', 'Older']
+const RECENCY_ORDER: RecencyGroup[] = ['Bugün', 'Dün', 'Son 7 gün', 'Daha eski']
 
 function startOfDay(date: Date): number {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
@@ -38,10 +38,10 @@ export function recencyGroup(isoDate: string): RecencyGroup {
   const dayMs = 24 * 60 * 60 * 1000
   const dayStart = startOfDay(date)
 
-  if (dayStart >= today) return 'Today'
-  if (dayStart >= today - dayMs) return 'Yesterday'
-  if (dayStart >= today - 7 * dayMs) return 'Previous 7 days'
-  return 'Older'
+  if (dayStart >= today) return 'Bugün'
+  if (dayStart >= today - dayMs) return 'Dün'
+  if (dayStart >= today - 7 * dayMs) return 'Son 7 gün'
+  return 'Daha eski'
 }
 
 export function groupByRecency<T>(
