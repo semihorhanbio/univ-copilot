@@ -19,7 +19,11 @@ from app.chat.streaming import (
     stream_grounded_turn_and_persist,
     stream_status,
 )
-from app.grounding.validator import GroundingValidator, prune_unreferenced_citations
+from app.grounding.validator import (
+    GroundingValidator,
+    prune_unreferenced_citations,
+    repair_grounded_answer,
+)
 from app.retrieval.retriever import DocumentRetriever
 from app.schemas.chat import UIMessage
 
@@ -94,8 +98,31 @@ async def run_turn(
     async for event in stream_status("verifying", "Alıntılar doğrulanıyor…"):
         yield event
 
+    raw_grounded = grounded
+    grounded = repair_grounded_answer(grounded, registry)
     grounded = prune_unreferenced_citations(grounded)
+    if grounded != raw_grounded:
+        logger.info(
+            "Repaired grounded answer for thread %s "
+            "(citations %s→%s, insufficient_evidence %s→%s)",
+            thread_id,
+            len(raw_grounded.citations),
+            len(grounded.citations),
+            raw_grounded.insufficient_evidence,
+            grounded.insufficient_evidence,
+        )
+
     validation = await GroundingValidator().validate(grounded, registry)
+    if not validation.ok:
+        logger.warning(
+            "Grounding validation failed for thread %s: %s "
+            "(citations=%s insufficient_evidence=%s registry=%s)",
+            thread_id,
+            validation.error,
+            len(grounded.citations),
+            grounded.insufficient_evidence,
+            len(registry.passages_by_chunk_id),
+        )
 
     if validation.ok:
         async for event in stream_status("streaming", "Yanıt hazırlanıyor…"):

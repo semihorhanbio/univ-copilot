@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass
 
 from app.assistant.deps import TurnRegistry
-from app.assistant.outputs import GroundedAnswer
+from app.assistant.outputs import Citation, GroundedAnswer
 
 _CITATION_MARKER_RE = re.compile(r"\[(\d+)\]")
 
@@ -19,6 +19,29 @@ class ValidationResult:
 
 def _citation_markers(text: str) -> set[int]:
     return {int(match.group(1)) for match in _CITATION_MARKER_RE.finditer(text)}
+
+
+def _ordered_citation_markers(text: str) -> list[int]:
+    ordered: list[int] = []
+    seen: set[int] = set()
+    for match in _CITATION_MARKER_RE.finditer(text):
+        index = int(match.group(1))
+        if index in seen:
+            continue
+        seen.add(index)
+        ordered.append(index)
+    return ordered
+
+
+def _rewrite_citation_markers(text: str, old_to_new: dict[int, int]) -> str:
+    def replace(match: re.Match[str]) -> str:
+        old = int(match.group(1))
+        new = old_to_new.get(old)
+        if new is None:
+            return ""
+        return f"[{new}]"
+
+    return _CITATION_MARKER_RE.sub(replace, text)
 
 
 def prune_unreferenced_citations(answer: GroundedAnswer) -> GroundedAnswer:
@@ -35,6 +58,67 @@ def prune_unreferenced_citations(answer: GroundedAnswer) -> GroundedAnswer:
         return answer
 
     return answer.model_copy(update={"citations": citations})
+
+
+def repair_grounded_answer(
+    answer: GroundedAnswer,
+    registry: TurnRegistry,
+) -> GroundedAnswer:
+    """Fix common model citation mistakes before structural validation.
+
+    Safe repairs only: drop unknown chunks, drop unused citations, renumber
+    markers/indices to be contiguous, and resolve insufficient_evidence
+    contradictions. Never invents citations or chunk IDs.
+    """
+    known_chunks = registry.passages_by_chunk_id
+    cleaned: list[Citation] = []
+    seen_indices: set[int] = set()
+    for citation in answer.citations:
+        if citation.chunk_id not in known_chunks:
+            continue
+        if citation.citation_index in seen_indices:
+            continue
+        seen_indices.add(citation.citation_index)
+        cleaned.append(citation)
+
+    by_index = {citation.citation_index: citation for citation in cleaned}
+    ordered_markers = _ordered_citation_markers(answer.answer)
+
+    if ordered_markers:
+        kept = [
+            by_index[index] for index in ordered_markers if index in by_index
+        ]
+        old_to_new = {
+            citation.citation_index: new_index
+            for new_index, citation in enumerate(kept, start=1)
+        }
+        new_citations = [
+            citation.model_copy(update={"citation_index": new_index})
+            for new_index, citation in enumerate(kept, start=1)
+        ]
+        new_answer_text = _rewrite_citation_markers(answer.answer, old_to_new)
+    else:
+        # No [n] markers: cannot safely attach leftover citations.
+        new_citations = []
+        new_answer_text = answer.answer
+
+    insufficient = answer.insufficient_evidence
+    if new_citations:
+        # Valid cited evidence wins over a contradictory insufficient flag.
+        insufficient = False
+    elif insufficient:
+        new_citations = []
+
+    repaired = answer.model_copy(
+        update={
+            "answer": new_answer_text,
+            "citations": new_citations,
+            "insufficient_evidence": insufficient,
+        }
+    )
+    if repaired == answer:
+        return answer
+    return repaired
 
 
 class GroundingValidator:
