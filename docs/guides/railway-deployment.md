@@ -23,11 +23,13 @@ Use the direct Supabase Postgres URL for `DATABASE_URL`, not the transaction poo
 Use this path if you want to click through Railway yourself.
 
 1. In Railway, click **New Project** → **Deploy from GitHub repo** and select this repo.
-2. Name the backend service `document-copilot-backend`.
+2. Name the backend service `univ-copilot-backend`.
 3. Open backend **Settings**:
-   - **Root Directory:** `/backend`
-   - **Healthcheck Path:** `/health`
-   - Leave build and start commands blank. Railway uses `backend/Dockerfile`.
+
+- **Root Directory:** `/backend`
+- **Healthcheck Path:** `/health`
+- Leave build and start commands blank. Railway uses `backend/Dockerfile`.
+
 4. Add backend **Variables**:
 
 ```text
@@ -46,14 +48,16 @@ uv run alembic upgrade head
 ```
 
 1. Deploy the backend, then open **Networking** and generate a public domain.
-1. Visit `https://your-backend.up.railway.app/health`. You should see `{"status":"ok"}`.
-1. In the same project, click **New** → **GitHub Repo** and select this repo again.
-1. Name the frontend service `document-copilot-frontend`.
-1. Open frontend **Settings**:
-   - **Root Directory:** `/frontend`
-   - **Healthcheck Path:** `/health`
-   - Leave build and start commands blank. Railway uses `frontend/Dockerfile`.
-1. Add frontend **Variables** before deploying:
+2. Visit `https://your-backend.up.railway.app/health`. You should see `{"status":"ok"}`.
+3. In the same project, click **New** → **GitHub Repo** and select this repo again.
+4. Name the frontend service `document-copilot-frontend`.
+5. Open frontend **Settings**:
+
+- **Root Directory:** `/frontend`
+- **Healthcheck Path:** `/health`
+- Leave build and start commands blank. Railway uses `frontend/Dockerfile`.
+
+6. Add frontend **Variables** before deploying:
 
 ```text
 VITE_API_BASE_URL=https://your-backend.up.railway.app
@@ -62,7 +66,7 @@ VITE_SUPABASE_ANON_KEY=your-anon-public-key
 ```
 
 1. Deploy the frontend, then open **Networking** and generate a public domain.
-1. Update the backend variable:
+2. Update the backend variable:
 
 ```text
 ALLOWED_ORIGINS=https://your-frontend.up.railway.app
@@ -82,7 +86,7 @@ railway setup agent -y
 ```
 
 1. Ask the agent to confirm Railway access with the MCP `whoami` or `list-projects` tool.
-1. Ask the agent to create a private project with MCP:
+2. Ask the agent to create a private project with MCP:
 
 ```text
 Create a private Railway project named document-copilot.
@@ -170,7 +174,7 @@ railway redeploy --service document-copilot-backend --yes
 In Supabase, open **Authentication** → **URL Configuration**:
 
 - **Site URL:** `https://your-frontend.up.railway.app`
-- **Redirect URLs:** add `https://your-frontend.up.railway.app/*`
+- **Redirect URLs:** add `https://your-frontend.up.railway.app/`\*
 
 Keep `http://localhost:5173/*` too if you still run local development.
 

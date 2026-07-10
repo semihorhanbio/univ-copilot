@@ -2,10 +2,8 @@ FROM node:lts-alpine AS build
 
 WORKDIR /app
 
-RUN corepack enable && corepack prepare pnpm@10 --activate
-
-COPY package.json pnpm-lock.yaml .npmrc ./
-RUN pnpm install --frozen-lockfile
+COPY package.json package-lock.json .npmrc ./
+RUN npm ci
 
 COPY . .
 
@@ -16,7 +14,7 @@ ENV VITE_API_BASE_URL=$VITE_API_BASE_URL \
     VITE_SUPABASE_URL=$VITE_SUPABASE_URL \
     VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY
 
-RUN pnpm build
+RUN npm run build
 
 FROM caddy:2-alpine
 
