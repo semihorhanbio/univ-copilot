@@ -9,7 +9,7 @@ from collections.abc import AsyncIterator
 
 from supabase import AsyncClient
 
-from app.assistant.agent import run_document_agent
+from app.assistant.agent import repair_grounded_answer_with_llm, run_document_agent
 from app.assistant.deps import DocumentAgentDeps, TurnRegistry
 from app.assistant.outputs import GroundedAnswer
 from app.auth.dependencies import CurrentUser
@@ -19,6 +19,7 @@ from app.chat.streaming import (
     stream_grounded_turn_and_persist,
     stream_status,
 )
+from app.config import settings
 from app.grounding.validator import (
     GroundingValidator,
     prune_unreferenced_citations,
@@ -46,6 +47,28 @@ async def _yield_status_updates(
         stage, message = status_queue.get_nowait()
         async for event in stream_status(stage, message):
             yield event
+
+
+def _structurally_repair(
+    grounded: GroundedAnswer,
+    registry: TurnRegistry,
+    *,
+    thread_id: uuid.UUID,
+) -> GroundedAnswer:
+    raw_grounded = grounded
+    grounded = repair_grounded_answer(grounded, registry)
+    grounded = prune_unreferenced_citations(grounded)
+    if grounded != raw_grounded:
+        logger.info(
+            "Repaired grounded answer for thread %s "
+            "(citations %s→%s, insufficient_evidence %s→%s)",
+            thread_id,
+            len(raw_grounded.citations),
+            len(grounded.citations),
+            raw_grounded.insufficient_evidence,
+            grounded.insufficient_evidence,
+        )
+    return grounded
 
 
 async def run_turn(
@@ -98,21 +121,49 @@ async def run_turn(
     async for event in stream_status("verifying", "Alıntılar doğrulanıyor…"):
         yield event
 
-    raw_grounded = grounded
-    grounded = repair_grounded_answer(grounded, registry)
-    grounded = prune_unreferenced_citations(grounded)
-    if grounded != raw_grounded:
-        logger.info(
-            "Repaired grounded answer for thread %s "
-            "(citations %s→%s, insufficient_evidence %s→%s)",
-            thread_id,
-            len(raw_grounded.citations),
-            len(grounded.citations),
-            raw_grounded.insufficient_evidence,
-            grounded.insufficient_evidence,
-        )
+    grounded = _structurally_repair(grounded, registry, thread_id=thread_id)
+    validator = GroundingValidator()
+    validation = await validator.validate(grounded, registry)
 
-    validation = await GroundingValidator().validate(grounded, registry)
+    repair_attempt = 0
+    while (
+        not validation.ok
+        and repair_attempt < settings.openai_answer_repair_attempts
+        and registry.passages_by_chunk_id
+    ):
+        logger.warning(
+            "Grounding validation failed for thread %s: %s "
+            "(citations=%s insufficient_evidence=%s registry=%s); "
+            "attempting LLM repair %s/%s",
+            thread_id,
+            validation.error,
+            len(grounded.citations),
+            grounded.insufficient_evidence,
+            len(registry.passages_by_chunk_id),
+            repair_attempt + 1,
+            settings.openai_answer_repair_attempts,
+        )
+        async for event in stream_status("verifying", "Alıntılar düzeltiliyor…"):
+            yield event
+
+        try:
+            grounded = await asyncio.to_thread(
+                repair_grounded_answer_with_llm,
+                query=query,
+                passages=list(registry.passages_by_chunk_id.values()),
+                previous=grounded,
+                validation_error=validation.error or "Unknown validation error.",
+            )
+        except Exception:
+            logger.exception(
+                "LLM grounding repair failed for thread %s", thread_id
+            )
+            break
+
+        grounded = _structurally_repair(grounded, registry, thread_id=thread_id)
+        validation = await validator.validate(grounded, registry)
+        repair_attempt += 1
+
     if not validation.ok:
         logger.warning(
             "Grounding validation failed for thread %s: %s "
